@@ -47,6 +47,7 @@ Open http://127.0.0.1:8000 and press **Start trading**. If the Chainlink feed is
 | `STAKE_USD` | Amount per trade |
 | `MAX_DAILY_USD` | Total buys allowed per UTC day |
 | `MIN_EDGE` | Minimum model edge after fee |
+| `LATE_SCALE` | `1` (default) shrinks the stake and raises the required edge as the window runs out, `0` keeps them fixed. `STAKE_USD` and `MIN_EDGE` apply at the start of the window |
 | `PRIVATE_KEY`, `FUNDER_ADDRESS`, `SIGNATURE_TYPE` | Needed only when `LIVE=1` |
 | `CHAINLINK_API_KEY` | Chainlink key; with `PRIVATE_KEY` it enables the Chainlink feed |
 

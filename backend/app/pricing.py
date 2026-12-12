@@ -2,7 +2,7 @@
 import math
 import statistics
 
-from .config import TWAP_N
+from .config import MIN_PER_YEAR, TWAP_N
 from .feed import ticks
 
 
@@ -31,3 +31,38 @@ def fair_up(now_s, k, end, vol):
     if var <= 0:
         return 1.0 if mean >= k else 0.0
     return statistics.NormalDist().cdf((mean - k) / (spot * math.sqrt(var)))
+
+
+def tick_value(vol, mins_left, z=0.0):
+    """Change in P(up) for a 1 bp move in BTC: phi(z) * 1e-4 / (sigma * sqrt(tau))."""
+    sd = vol * math.sqrt(mins_left / MIN_PER_YEAR)
+    return math.exp(-z * z / 2) / math.sqrt(2 * math.pi) * 1e-4 / sd
+
+
+def late_scale(mins_left, ref=15.0, floor=0.25):
+    """Factor in [floor, 1] to shrink size by (and divide the required edge by).
+
+    At z=0 tick_value grows like 1/sqrt(tau), so tick_value(ref) / tick_value(mins_left)
+    equals sqrt(mins_left / ref) whatever the vol is.
+    """
+    if mins_left <= 0:
+        return floor
+    return max(floor, min(1.0, math.sqrt(mins_left / ref)))
+
+
+def vol_from_ticks(prices, now, window=30, min_returns=20):
+    """Annualised realized vol from 1-minute closes taken out of a 1s tick dict.
+
+    Returns None when there is not enough history, so the caller can fall back.
+    """
+    last_min = int(now // 60) * 60
+    closes = []
+    for m in range(window + 1):
+        t = last_min - 60 * m
+        closes.append(next((prices[s] for s in range(t - 1, t - 6, -1) if s in prices), None))
+    closes.reverse()
+    # Only use returns between two consecutive minutes; a gap would inflate the variance.
+    rets = [math.log(b / a) for a, b in zip(closes, closes[1:]) if a and b]
+    if len(rets) < min_returns:
+        return None
+    return statistics.stdev(rets) * math.sqrt(MIN_PER_YEAR)
