@@ -8,7 +8,7 @@ from collections import deque
 from py_clob_client_v2 import MarketOrderArgs, OrderType, Side
 
 from .config import FEE_RATE, LIVE, MAX_DAILY, MIN_EDGE, STAKE, STATE
-from .feed import ticks
+from .feed import select, ticks
 from .polymarket import annual_vol, best_ask, make_client, market
 from .pricing import fair_up, strike
 
@@ -31,7 +31,8 @@ def settle(open_paper):
         final = strike(start + 900)
         if final is None or time.time() < start + 901:
             continue
-        won = (final >= t["k"]) == (t["side"] == "Up")
+        # Compare prices from the same source; fall back to the recorded one.
+        won = (final >= (strike(start) or t["k"])) == (t["side"] == "Up")
         pnl = t["shares"] * (1.0 if won else 0.0) - STAKE - t["fee"]
         t["result"] = f"{'win' if won else 'loss'} {pnl:+.2f}"
         log.info("PAPER %s %s", t["side"], t["result"])
@@ -44,8 +45,9 @@ async def trade_loop():
     while True:
         await asyncio.sleep(1)
         try:
-            settle(open_paper)
             now = time.time()
+            source = select(LIVE, now)
+            settle(open_paper)
             start = int(now // 900 * 900)
             left = start + 900 - now
             state = load_state()
@@ -53,9 +55,11 @@ async def trade_loop():
             k = strike(start)
             status.update(left=int(left), spent=state["spent"], strike=k,
                           spot=ticks.get(last), stale=last is None or now - last > 3,
-                          p_up=None, ask_up=None, ask_down=None, note="")
+                          p_up=None, ask_up=None, ask_down=None,
+                          note="" if source == "Chainlink" else
+                          "Using Binance prices as an estimate (paper only).")
             if status["stale"] or k is None:
-                status["note"] = "Waiting for price data. The first window is skipped."
+                status["note"] = f"Waiting for {source} price data."
                 continue
             if now - vol_at > 60:
                 vol, vol_at = await asyncio.to_thread(annual_vol), now

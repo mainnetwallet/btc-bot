@@ -37,7 +37,7 @@ cp .env.example .env
 uvicorn app.main:app --app-dir backend --env-file .env
 ```
 
-Open http://127.0.0.1:8000 and press **Start trading**. The first 15-minute window is skipped while price data collects.
+Open http://127.0.0.1:8000 and press **Start trading**. If the Chainlink feed is silent, paper mode uses Binance prices as an estimate. Live mode never does.
 
 ## Settings (.env)
 
@@ -60,6 +60,8 @@ python -m pytest
 
 ## Limits
 
+- Polymarket is retiring the RTDS price feed used for Chainlink. Its replacement (PolyBolt) needs API keys and is not implemented, so live mode may get no prices.
+- Binance estimates can disagree with official settlement in close windows.
 - Live feed and order placement have not been tested against Polymarket.
 - Paper results ignore slippage and latency, and open paper trades are lost on restart.
 - The dashboard has no login. Keep it on 127.0.0.1.
