@@ -13,10 +13,27 @@ Python 3.10+ and Git.
 ```bash
 git clone https://github.com/mainnetwallet/btc-bot.git
 cd btc-bot
+```
+
+### Windows (PowerShell)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+copy .env.example .env
+python -m uvicorn app.main:app --app-dir backend --env-file .env
+```
+
+If activation is blocked, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first.
+
+### macOS / Linux
+
+```bash
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env               # Windows: copy .env.example .env
+cp .env.example .env
 uvicorn app.main:app --app-dir backend --env-file .env
 ```
 
@@ -37,7 +54,8 @@ Never commit `.env`. Use a separate wallet with a small balance.
 ## Tests
 
 ```bash
-cd backend && python -m pytest
+cd backend
+python -m pytest
 ```
 
 ## Limits
