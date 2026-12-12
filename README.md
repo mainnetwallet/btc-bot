@@ -53,7 +53,7 @@ Open it in Notepad:
 notepad .env
 ```
 
-A paper-mode `.env` looks like this:
+`PRIVATE_KEY` and `CHAINLINK_API_KEY` must be filled in to get prices. A paper-mode `.env` looks like this:
 
 ```ini
 LIVE=0
@@ -123,7 +123,7 @@ Later, run only the last command from inside `btc-bot`.
 - **Settings**: stake, daily limit, minimum edge and late scaling.
 - **Logs**: the last lines of `bot.log`.
 
-If the Chainlink feed is silent, paper mode uses Binance prices as an estimate. Live mode never does.
+Prices come only from the Chainlink feed, in paper mode too. Without it the bot shows a waiting message and does not trade.
 
 ## Settings (.env)
 
@@ -134,7 +134,8 @@ If the Chainlink feed is silent, paper mode uses Binance prices as an estimate. 
 | `MAX_DAILY_USD` | Total buys allowed per UTC day |
 | `MIN_EDGE` | Minimum model edge after fee |
 | `LATE_SCALE` | `1` (default) shrinks the stake and raises the required edge as the window runs out, `0` keeps them fixed. `STAKE_USD` and `MIN_EDGE` apply at the start of the window |
-| `PRIVATE_KEY`, `FUNDER_ADDRESS`, `SIGNATURE_TYPE` | Needed only when `LIVE=1` |
+| `PRIVATE_KEY` | Needed for the price feed in both modes. For paper mode use a new, empty wallet |
+| `FUNDER_ADDRESS`, `SIGNATURE_TYPE` | Needed only when `LIVE=1` |
 | `CHAINLINK_API_KEY` | Chainlink key; with `PRIVATE_KEY` it enables the Chainlink feed |
 
 The dashboard's Settings page can change stake, daily limit, minimum edge and late scaling. Saved values are kept in `data/settings_paper.json` or `data/settings_live.json` and override `.env`; delete the file to go back.
@@ -150,8 +151,8 @@ python -m pytest
 
 ## Limits
 
-- The Chainlink feed (PolyBolt) needs `PRIVATE_KEY` and `CHAINLINK_API_KEY`. Without them paper mode uses Binance and live mode does not trade.
-- Binance estimates can disagree with official settlement in close windows.
+- The Chainlink feed (PolyBolt) needs `PRIVATE_KEY` and `CHAINLINK_API_KEY`, in paper mode too.
+- After a start the bot needs about 20 minutes of prices before it can trade.
 - The PolyBolt feed and order placement have not been tested against Polymarket.
 - Paper results ignore slippage and latency, and a paper trade left open through a long restart is marked unknown.
 - The dashboard has no login. Keep it on 127.0.0.1.

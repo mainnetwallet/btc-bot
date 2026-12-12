@@ -1,20 +1,18 @@
-"""BTC price ticks: Chainlink via Polymarket PolyBolt, Binance as a paper-mode fallback."""
+"""BTC price ticks: Chainlink via Polymarket PolyBolt."""
 import asyncio
 import json
 import logging
 import os
 import time
 
-import requests
 import websockets
 from py_clob_client_v2 import ClobClient
 
 log = logging.getLogger("bot")
 URL = "wss://ws-live-v2.polymarket.com/ws"
-# unix second -> price. `ticks` holds exactly one source at a time, never a mix.
+# unix second -> price. `ticks` is the trading loop's copy of `chainlink`.
 ticks: dict[int, float] = {}
 chainlink: dict[int, float] = {}
-binance: dict[int, float] = {}
 
 
 def on_message(msg):
@@ -64,34 +62,7 @@ async def feed():
             delay = min(delay * 2, 60)
 
 
-def fetch_binance(limit):
-    r = requests.get("https://data-api.binance.vision/api/v3/klines", timeout=5,
-                     params={"symbol": "BTCUSDT", "interval": "1s", "limit": limit})
-    r.raise_for_status()
-    return {int(k[0]) // 1000: float(k[4]) for k in r.json()}
-
-
-def select(live, now):
-    """Fill `ticks` from one source and return its name."""
-    start = int(now // 900 * 900)
-    # Chainlink must be fresh and cover the averaging minute before this window.
-    ok = (bool(chainlink) and now - max(chainlink) <= 10
-          and min(chainlink) <= start - 61)
-    name, source = ("Chainlink", chainlink) if ok or live else ("Binance", binance)
+def sync():
+    """Copy the latest Chainlink prices into `ticks`."""
     ticks.clear()
-    ticks.update(source)
-    return name
-
-
-async def fallback():
-    """Keep about 16 minutes of Binance 1s prices for paper mode."""
-    while True:
-        try:
-            binance.update(await asyncio.to_thread(fetch_binance, 10 if binance else 1000))
-            if max(binance) - min(binance) > 2000 or time.time() - max(binance) > 8:
-                binance.clear()
-            for k in [k for k in binance if k < time.time() - 1100]:
-                del binance[k]
-        except Exception as e:
-            log.warning("binance: %r", e)
-        await asyncio.sleep(1)
+    ticks.update(chainlink)

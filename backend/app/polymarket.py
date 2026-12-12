@@ -1,4 +1,4 @@
-"""REST calls: Gamma, CLOB, Binance."""
+"""REST calls: Gamma and CLOB."""
 import json
 import math
 import os
@@ -14,15 +14,6 @@ def get_json(url, **params):
     r = requests.get(url, params=params, timeout=5)
     r.raise_for_status()
     return r.json()
-
-
-def annual_vol(window=60):
-    """Realized vol from Binance 1m closes (proxy for the Chainlink feed)."""
-    k = get_json("https://data-api.binance.vision/api/v3/klines",
-                 symbol="BTCUSDT", interval="1m", limit=window + 2)
-    closes = [float(x[4]) for x in k[:-1]]  # drop the unfinished candle
-    rets = [math.log(b / a) for a, b in zip(closes, closes[1:])]
-    return statistics.stdev(rets) * math.sqrt(525_600)
 
 
 def market(start):

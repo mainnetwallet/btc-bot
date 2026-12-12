@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import engine
 from .config import LIVE, ROOT, save_settings, settings
-from .feed import fallback, feed
+from .feed import feed
 from .polymarket import get_json
 
 
@@ -23,8 +23,6 @@ async def lifespan(_app):
     if geo.get("blocked"):
         raise RuntimeError(f"Trading is blocked in {geo.get('country')}")
     tasks = [asyncio.create_task(feed()), asyncio.create_task(engine.trade_loop())]
-    if not LIVE:
-        tasks.append(asyncio.create_task(fallback()))
     yield
     for t in tasks:
         t.cancel()

@@ -2,14 +2,15 @@
 import asyncio
 import json
 import logging
+import os
 import time
 from collections import deque
 
 from py_clob_client_v2 import MarketOrderArgs, OrderType, Side
 
 from .config import FEE_RATE, LIVE, MIN_STAKE, MODE, ROOT, STATE, settings
-from .feed import select, ticks
-from .polymarket import annual_vol, best_ask, make_client, market
+from .feed import sync, ticks
+from .polymarket import best_ask, make_client, market
 from .pricing import fair_up, late_scale, strike, vol_from_ticks
 
 log = logging.getLogger("bot")
@@ -65,13 +66,13 @@ def settle(open_paper):
 
 async def trade_loop():
     client = await asyncio.to_thread(make_client) if LIVE else None
-    tokens, vol, vol_at, vol_src = {}, None, 0, None
+    tokens, vol, vol_at = {}, None, 0
     open_paper = {} if LIVE else {t["start"]: t for t in trades if t["result"] == "open"}
     while True:
         await asyncio.sleep(1)
         try:
             now = time.time()
-            source = select(LIVE, now)
+            sync()
             settle(open_paper)
             start = int(now // 900 * 900)
             left = start + 900 - now
@@ -83,17 +84,19 @@ async def trade_loop():
                           p_up=None, ask_up=None, ask_down=None, edge_up=None, edge_down=None,
                           history=[[s - start, p] for s, p in sorted(ticks.items())
                                    if s >= start and s % 5 == 0],
-                          note="" if source == "Chainlink" else
-                          "Using Binance prices as an estimate (paper only).")
+                          note="")
             if status["stale"] or k is None:
-                status["note"] = f"Waiting for {source} price data."
+                status["note"] = ("Waiting for Chainlink price data."
+                                  if os.getenv("PRIVATE_KEY") and os.getenv("CHAINLINK_API_KEY")
+                                  else "Set PRIVATE_KEY and CHAINLINK_API_KEY in .env, then restart.")
                 status["checks"] = [["Price data ready", False]]
                 continue
-            if now - vol_at > 60:
-                # Prefer vol from the same feed that settles the market; else Binance REST.
-                v = vol_from_ticks(ticks, now) if source == "Chainlink" else None
-                vol = v or await asyncio.to_thread(annual_vol)
-                vol_src, vol_at = "Chainlink" if v else "Binance", now
+            if vol is None or now - vol_at > 60:
+                vol, vol_at = vol_from_ticks(ticks, now), now
+            if vol is None:
+                status["note"] = "Collecting Chainlink prices for volatility (about 20 minutes)."
+                status["checks"] = [["Volatility data ready", False]]
+                continue
             if start not in tokens:
                 tokens = {start: await asyncio.to_thread(market, start)}
             p_up = fair_up(last, k, start + 900, vol)
@@ -103,7 +106,7 @@ async def trade_loop():
             stake = min(base, max(MIN_STAKE, round(base * scale, 2)))
             min_edge = settings["min_edge"] / scale
             quotes = {s: await asyncio.to_thread(best_ask, tokens[start][s]) for s in ("Up", "Down")}
-            status.update(p_up=p_up, vol=vol, vol_source=vol_src, stake=stake, min_edge=min_edge,
+            status.update(p_up=p_up, vol=vol, vol_source="Chainlink", stake=stake, min_edge=min_edge,
                           ask_up=quotes["Up"][0], ask_down=quotes["Down"][0])
             edges = {s: None if quotes[s][0] is None else
                      p - quotes[s][0] - FEE_RATE * quotes[s][0] * (1 - quotes[s][0])
