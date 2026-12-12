@@ -1,0 +1,14 @@
+:root { color-scheme: light dark; --bg:#eef1f4; --ink:#17212b; --model:#2458d6; --ask:#d98a00; --line:#c5ced8; }
+@media (prefers-color-scheme: dark) { :root { --bg:#141b23; --ink:#e6ecf2; --model:#6f96ff; --ask:#ffb52e; --line:#34414f; } }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 "IBM Plex Sans", system-ui, sans-serif; font-variant-numeric:tabular-nums; }
+main { max-width:40rem; margin:auto; padding:1rem; }
+header { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+h1 span { font-size:1rem; color:var(--ask); }
+button { font:inherit; padding:.6rem 1rem; border:2px solid var(--ink); border-radius:6px; background:none; color:inherit; cursor:pointer; }
+#left { font-size:2.5rem; }
+.side { margin:1.5rem 0; }
+.track { position:relative; height:2rem; border:1px solid var(--line); }
+.fill { height:100%; background:var(--model); }
+.mark { position:absolute; top:-5px; bottom:-5px; width:4px; background:var(--ask); }
+table { width:100%; border-collapse:collapse; }
+th, td { text-align:left; padding:.35rem; border-bottom:1px solid var(--line); }

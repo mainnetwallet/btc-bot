@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC 15m bot</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>BTC 15m <span id="mode"></span></h1>
+    <button id="toggle">Start trading</button>
+  </header>
+  <p id="note" role="status"></p>
+  <section id="clock"><b id="left">--:--</b> left. BTC <b id="spot">-</b>, price to beat <b id="strike">-</b></section>
+  <section id="bars"></section>
+  <p>Spent today: <b id="spent">-</b></p>
+  <table>
+    <thead><tr><th>Time</th><th>Side</th><th>Ask</th><th>Edge</th><th>Result</th></tr></thead>
+    <tbody id="trades"></tbody>
+  </table>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

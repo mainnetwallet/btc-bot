@@ -1,0 +1,6 @@
+py-clob-client-v2==1.2.2
+fastapi
+uvicorn[standard]
+requests
+websockets
+pytest
