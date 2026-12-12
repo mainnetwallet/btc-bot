@@ -29,13 +29,44 @@ git clone https://github.com/mainnetwallet/btc-bot.git
 cd btc-bot
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --env-file .env
 ```
 
-If `py` is not found, use `python` in its place. Run `Copy-Item` only the first time, because it overwrites your `.env`.
+If `py` is not found, use `python` in its place. The `if` line creates `.env` only when it is missing, so your own values are never overwritten.
 
 Open http://127.0.0.1:8000 and press **Start trading**. `.env.example` starts in paper mode (`LIVE=0`), so no real money is used.
+
+### Create and edit `.env`
+
+Run these inside the project folder (`cd $HOME\btc-bot`).
+
+Create `.env` from the example, if it does not exist yet:
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Open it in Notepad:
+
+```powershell
+notepad .env
+```
+
+A paper-mode `.env` looks like this:
+
+```ini
+LIVE=0
+STAKE_USD=2
+MAX_DAILY_USD=10
+MIN_EDGE=0.06
+PRIVATE_KEY=
+FUNDER_ADDRESS=
+SIGNATURE_TYPE=3
+CHAINLINK_API_KEY=
+```
+
+Save with `Ctrl+S`, then stop the server (`Ctrl+C`) and start it again. Values saved on the dashboard's Settings page override `.env`. Never share your `.env` or private key.
 
 ### 3. Start the server again later
 
@@ -53,6 +84,7 @@ Stop the server first, then:
 ```powershell
 cd $HOME\btc-bot
 git pull
+if (!(Test-Path .venv)) { py -m venv .venv }
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --env-file .env
 ```
@@ -64,6 +96,7 @@ Reload the browser with `Ctrl+F5`.
 | Problem | Fix |
 | --- | --- |
 | `py`, `python` or `git` is not recognized | Do step 1, then open a new PowerShell window |
+| `.\.venv\Scripts\python.exe` is not recognized | The virtual environment is missing. Run `py -m venv .venv` inside `btc-bot`, then the `pip install` line |
 | Port 8000 is already in use | Add `--port 8001` to the end of the start command and open http://127.0.0.1:8001 |
 | `No module named app` | Run `cd $HOME\btc-bot` first |
 | `Trading is blocked in ...` | Polymarket does not allow trading from your location, so the server will not start. Do not use a VPN to get around it |
