@@ -48,6 +48,7 @@ Open http://127.0.0.1:8000 and press **Start trading**. If the Chainlink feed is
 | `MAX_DAILY_USD` | Total buys allowed per UTC day |
 | `MIN_EDGE` | Minimum model edge after fee |
 | `PRIVATE_KEY`, `FUNDER_ADDRESS`, `SIGNATURE_TYPE` | Needed only when `LIVE=1` |
+| `CHAINLINK_API_KEY` | Chainlink key; with `PRIVATE_KEY` it enables the Chainlink feed |
 
 Never commit `.env`. Use a separate wallet with a small balance.
 
@@ -60,9 +61,9 @@ python -m pytest
 
 ## Limits
 
-- Polymarket is retiring the RTDS price feed used for Chainlink. Its replacement (PolyBolt) needs API keys and is not implemented, so live mode may get no prices.
+- The Chainlink feed (PolyBolt) needs `PRIVATE_KEY` and `CHAINLINK_API_KEY`. Without them paper mode uses Binance and live mode does not trade.
 - Binance estimates can disagree with official settlement in close windows.
-- Live feed and order placement have not been tested against Polymarket.
+- The PolyBolt feed and order placement have not been tested against Polymarket.
 - Paper results ignore slippage and latency, and open paper trades are lost on restart.
 - The dashboard has no login. Keep it on 127.0.0.1.
 - Winning positions may need to be claimed in the Polymarket UI.
