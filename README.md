@@ -20,8 +20,6 @@ cp .env.example .env               # Windows: copy .env.example .env
 uvicorn app.main:app --app-dir backend --env-file .env
 ```
 
-The repo is private, so Git asks you to sign in when cloning.
-
 Open http://127.0.0.1:8000 and press **Start trading**. The first 15-minute window is skipped while price data collects.
 
 ## Settings (.env)
