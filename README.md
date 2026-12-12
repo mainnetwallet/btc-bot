@@ -51,6 +51,8 @@ Open http://127.0.0.1:8000 and press **Start trading**. If the Chainlink feed is
 | `PRIVATE_KEY`, `FUNDER_ADDRESS`, `SIGNATURE_TYPE` | Needed only when `LIVE=1` |
 | `CHAINLINK_API_KEY` | Chainlink key; with `PRIVATE_KEY` it enables the Chainlink feed |
 
+The dashboard's Settings page can change stake, daily limit, minimum edge and late scaling. Saved values are kept in `data/settings_paper.json` or `data/settings_live.json` and override `.env`; delete the file to go back.
+
 Never commit `.env`. Use a separate wallet with a small balance.
 
 ## Tests
@@ -65,6 +67,6 @@ python -m pytest
 - The Chainlink feed (PolyBolt) needs `PRIVATE_KEY` and `CHAINLINK_API_KEY`. Without them paper mode uses Binance and live mode does not trade.
 - Binance estimates can disagree with official settlement in close windows.
 - The PolyBolt feed and order placement have not been tested against Polymarket.
-- Paper results ignore slippage and latency, and open paper trades are lost on restart.
+- Paper results ignore slippage and latency, and a paper trade left open through a long restart is marked unknown.
 - The dashboard has no login. Keep it on 127.0.0.1.
 - Winning positions may need to be claimed in the Polymarket UI.

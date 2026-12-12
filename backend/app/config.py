@@ -1,4 +1,5 @@
 """Settings from environment variables (.env)."""
+import json
 import os
 from pathlib import Path
 
@@ -15,3 +16,28 @@ LATE_SCALE = os.getenv("LATE_SCALE", "1") != "0"
 MIN_STAKE = 1.0  # smallest stake the late-window scaling goes down to; re-check the venue minimum
 ROOT = Path(__file__).resolve().parents[2]
 STATE = ROOT / "data" / ("state_live.json" if LIVE else "state_paper.json")
+
+# Dashboard edits are kept per mode, so paper experiments never carry into live.
+MODE = "live" if LIVE else "paper"
+SETTINGS_FILE = ROOT / "data" / f"settings_{MODE}.json"
+settings = {"stake": STAKE, "max_daily": MAX_DAILY, "min_edge": MIN_EDGE, "late_scale": LATE_SCALE}
+
+
+def check_settings(s):
+    if not (1 <= s["stake"] <= s["max_daily"] <= 1000 and 0.01 <= s["min_edge"] <= 0.5):
+        raise ValueError("Use 1 <= stake <= daily limit <= 1000 and edge from 1% to 50%.")
+
+
+def save_settings(new):
+    check_settings(new)
+    SETTINGS_FILE.parent.mkdir(exist_ok=True)
+    SETTINGS_FILE.write_text(json.dumps(new))
+    settings.update(new)
+
+
+try:
+    _saved = {**settings, **json.loads(SETTINGS_FILE.read_text())}
+    check_settings(_saved)
+    settings.update(_saved)
+except (OSError, ValueError, TypeError):
+    pass

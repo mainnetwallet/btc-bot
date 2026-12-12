@@ -3,24 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BTC 15m bot</title>
+<title>BTC Orbit</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<aside>
+  <h1>BTC Orbit</h1>
+  <nav><button data-go="overview" class="on">Overview</button><button data-go="trades">Trades</button><button data-go="settings">Settings</button><button data-go="logs">Logs</button></nav>
+  <p id="mode"></p><p id="state"></p>
+  <button id="toggle">Start trading</button>
+</aside>
 <main>
-  <header>
-    <h1>BTC 15m <span id="mode"></span></h1>
-    <button id="toggle">Start trading</button>
-  </header>
   <p id="note" role="status"></p>
-  <section id="clock"><b id="left">--:--</b> left. BTC <b id="spot">-</b>, price to beat <b id="strike">-</b></section>
-  <section id="bars"></section>
-  <p>Spent today: <b id="spent">-</b></p>
-  <table>
-    <thead><tr><th>Time</th><th>Side</th><th>Ask</th><th>Edge</th><th>Result</th></tr></thead>
-    <tbody id="trades"></tbody>
-  </table>
+  <section id="overview">
+    <div class="grid">
+      <div class="card"><small>BTC price</small><b id="spot">-</b><span id="diff"></span></div>
+      <div class="card"><small>Price to beat</small><b id="strike">-</b></div>
+      <div class="card"><small>Today's paper result</small><b id="pnl">-</b><span id="wl"></span></div>
+      <div class="card"><small>Budget used</small><b id="spent">-</b><meter id="budget" min="0" value="0"></meter></div>
+    </div>
+    <div class="row">
+      <div class="card wide"><small>Price this window (dashed line: price to beat)</small>
+        <svg id="chart" viewBox="0 0 400 120" role="img" aria-label="BTC price this window"><line id="target" x1="0" x2="400"/><polyline id="line"/></svg></div>
+      <div class="card orbit"><svg viewBox="0 0 120 120" role="img" aria-label="Time left in window"><circle cx="60" cy="60" r="52"/><circle id="arc" cx="60" cy="60" r="52" pathLength="900" transform="rotate(-90 60 60)"/><text id="left" x="60" y="66">--:--</text></svg></div>
+    </div>
+    <div class="grid" id="sides"></div>
+    <div class="card"><small>Why the bot is or isn't trading</small><ul id="checks"></ul><small id="vol"></small></div>
+  </section>
+  <section id="trades" hidden>
+    <div class="card scroll"><table><thead><tr><th>Time</th><th>Side</th><th>Ask</th><th>Edge</th><th>Stake</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <a href="/api/trades.csv">Download CSV</a>
+  </section>
+  <section id="settings" hidden>
+    <form class="card" id="form">
+      <label>Stake per trade ($)<input name="stake" type="number" step="0.01" required></label>
+      <label>Daily limit ($)<input name="max_daily" type="number" step="0.01" required></label>
+      <label>Minimum edge (%)<input name="min_edge" type="number" step="0.1" required></label>
+      <label class="check"><input name="late_scale" type="checkbox"> Scale stake and edge late in the window</label>
+      <small>Live mode and keys can only be changed in the .env file.</small>
+      <button>Save settings</button><span id="msg" role="status"></span>
+    </form>
+  </section>
+  <section id="logs" hidden><pre class="card" id="log"></pre></section>
 </main>
 <script src="app.js"></script>
 </body>

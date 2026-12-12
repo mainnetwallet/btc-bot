@@ -1,14 +1,16 @@
 """FastAPI app: API, dashboard and the background bot."""
 import asyncio
 import logging
+from collections import deque
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import engine
-from .config import LIVE, MAX_DAILY, ROOT
+from .config import LIVE, ROOT, save_settings, settings
 from .feed import fallback, feed
 from .polymarket import get_json
 
@@ -33,8 +35,43 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 
 
 @app.get("/api/status")
-def get_status():
-    return {**engine.status, "live": LIVE, "max_daily": MAX_DAILY, "trades": list(engine.trades)}
+async def get_status():
+    return {**engine.status, "live": LIVE, "settings": settings, "trades": list(engine.trades)}
+
+
+class Settings(BaseModel):
+    stake: float
+    max_daily: float
+    min_edge: float
+    late_scale: bool
+
+
+@app.post("/api/settings")
+async def set_settings(new: Settings, x_bot: str | None = Header(default=None)):
+    if x_bot != "1":
+        raise HTTPException(403)
+    try:
+        save_settings(new.model_dump())
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return settings
+
+
+@app.get("/api/logs")
+def get_logs():
+    path = ROOT / "bot.log"
+    if not path.exists():
+        return {"lines": []}
+    with path.open(errors="replace") as f:
+        return {"lines": list(deque(f, maxlen=200))}
+
+
+@app.get("/api/trades.csv")
+async def trades_csv():
+    cols = ["time", "side", "ask", "edge", "stake", "result", "pnl"]
+    rows = [",".join(str(t.get(c, "")) for c in cols) for t in engine.trades]
+    return Response("\n".join([",".join(cols), *rows]), media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=trades.csv"})
 
 
 @app.post("/api/{action}")
